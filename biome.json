@@ -32,7 +32,7 @@
         "noAdjacentSpacesInRegex": "error",
         "noExcessiveCognitiveComplexity": {
           "level": "error",
-          "options": { "maxAllowedComplexity": 15 }
+          "options": { "maxAllowedComplexity": 10 }
         },
         "noExtraBooleanCast": "error",
         "noUselessCatch": "error",
