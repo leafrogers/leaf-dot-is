@@ -184,36 +184,39 @@ const determineParentTitles = (groups) => {
 		) {
 			group.title = group.items[0].titleParent ?? '';
 			group.items = items;
-		} else if (group.items.length === 1) {
+			return group;
+		}
+
+		if (group.items.length === 1) {
 			Object.assign(group, group.items[0]);
 			group.items = [];
-		} else {
-			group.title = '';
-
-			const subGroupedItems = [];
-
-			for (let index = 0; index < group.items.length; index++) {
-				const thisItemUnsubgrouped = group.items[index];
-				const latestSubgroupedItem =
-					subGroupedItems[subGroupedItems.length - 1];
-
-				if (
-					latestSubgroupedItem &&
-					(!latestSubgroupedItem.items.length ||
-						latestSubgroupedItem.title === thisItemUnsubgrouped.titleParent)
-				) {
-					latestSubgroupedItem.items.push(thisItemUnsubgrouped);
-				} else {
-					subGroupedItems.push({
-						title: thisItemUnsubgrouped.titleParent,
-						items: [thisItemUnsubgrouped]
-					});
-				}
-			}
-
-			// @ts-expect-error
-			group.items = subGroupedItems;
+			return group;
 		}
+
+		group.title = '';
+
+		const subGroupedItems = [];
+
+		for (let index = 0; index < group.items.length; index++) {
+			const thisItemUnsubgrouped = group.items[index];
+			const latestSubgroupedItem = subGroupedItems[subGroupedItems.length - 1];
+
+			if (
+				latestSubgroupedItem &&
+				(!latestSubgroupedItem.items.length ||
+					latestSubgroupedItem.title === thisItemUnsubgrouped.titleParent)
+			) {
+				latestSubgroupedItem.items.push(thisItemUnsubgrouped);
+			} else {
+				subGroupedItems.push({
+					title: thisItemUnsubgrouped.titleParent,
+					items: [thisItemUnsubgrouped]
+				});
+			}
+		}
+
+		// @ts-expect-error
+		group.items = subGroupedItems;
 		return group;
 	});
 };
