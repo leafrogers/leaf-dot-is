@@ -5,6 +5,16 @@ body {
 	font-size: 16px;
 }
 
+a,
+.time {
+	margin-left: 0.8rem;
+}
+
+a {
+	color: green;
+	text-decoration: none;
+}
+
 h1 {
 	font-size: 55px;
 	font-weight: lighter;
@@ -186,16 +196,6 @@ h1,
 
 .time {
 	font-style: italic;
-}
-
-a,
-.time {
-	margin-left: 0.8rem;
-}
-
-a {
-	color: green;
-	text-decoration: none;
 }
 
 a:hover,
