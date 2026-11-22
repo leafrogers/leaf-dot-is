@@ -54,7 +54,7 @@ beforeEach(() => {
 	vi.spyOn(console, 'debug').mockReturnValue();
 	query.mockReset().mockImplementation(async (sql) => {
 		if (typeof sql === 'string' && sql.includes('from lis.me_events')) {
-			return result(structuredClone(events));
+			return result(events);
 		}
 		if (typeof sql === 'string' && sql.includes('from lis.me_event_types')) {
 			return result(eventTypes);
@@ -161,6 +161,28 @@ describe('GET /inhaling', () => {
 		const { text } = await request.get('/inhaling').expect(200);
 		expect(groupContents(text)).toEqual(['First track 3 times Next track']);
 		expect(parse(text).querySelectorAll('.repeat-count')).toHaveLength(1);
+	});
+
+	it('preserves source events and repeat counts when the same input is reused', async () => {
+		events = [
+			event(),
+			event({ timestamp: new Date('2026-01-03T11:10:00Z') }),
+			event({
+				items: [event({ title: 'Nested track' })],
+				title: 'Next track',
+				timestamp: new Date('2026-01-03T10:20:00Z')
+			})
+		];
+		const originalEvents = structuredClone(events);
+
+		const first = await request.get('/inhaling').expect(200);
+		const second = await request.get('/inhaling').expect(200);
+
+		expect(groupContents(first.text)).toEqual([
+			'First track 2 times Next track Nested track'
+		]);
+		expect(groupContents(second.text)).toEqual(groupContents(first.text));
+		expect(events).toEqual(originalEvents);
 	});
 
 	it('keeps repeats separate when another title intervenes', async () => {

@@ -68,7 +68,9 @@ function groupEventsByCategoryAndTime(meEvents) {
 	const categoryAndTimeGroups = [];
 	let currentCategoryAndTimeGroup = /** @type {MeEventGroup} */ ({});
 
-	for (const currentEvent of meEvents) {
+	for (const sourceEvent of meEvents) {
+		const currentEvent = structuredClone(sourceEvent);
+
 		if (Object.keys(currentCategoryAndTimeGroup).length === 0) {
 			currentCategoryAndTimeGroup = {
 				items: [currentEvent],
