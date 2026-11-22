@@ -95,12 +95,12 @@ export const waitForCircleCI = async ({
 			statuses: statuses.statuses,
 			checkRuns: checks.check_runs
 		});
-		if (state === 'success') {
-			console.log(`CircleCI passed for ${sha}`);
-			return;
-		}
-		if (state === 'failure') {
-			throw new Error(`CircleCI failed for ${sha}`);
+		switch (state) {
+			case 'success':
+				console.log(`CircleCI passed for ${sha}`);
+				return;
+			case 'failure':
+				throw new Error(`CircleCI failed for ${sha}`);
 		}
 		console.log(`Waiting for CircleCI (${attempt + 1}/${maxAttempts})`);
 		if (attempt + 1 < maxAttempts) {

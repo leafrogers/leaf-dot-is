@@ -82,40 +82,35 @@ function groupEventsByCategoryAndTime(meEvents) {
 			currentCategoryAndTimeGroup.items[
 				currentCategoryAndTimeGroup.items.length - 1
 			];
-		const shouldAddEventToCurrentGroup = doesEventBelongInGroup(
+		const startsNewGroup = !doesEventBelongInGroup(
 			currentEvent,
 			previousEventInGroup
 		);
 
-		// Either add event to current group…
-		if (shouldAddEventToCurrentGroup) {
-			if (
-				currentEvent.titleParent === previousEventInGroup.titleParent &&
-				currentEvent.title === previousEventInGroup.title
-			) {
-				previousEventInGroup.repeatCount =
-					previousEventInGroup.repeatCount ?? 1;
-				previousEventInGroup.repeatCount += 1;
-				previousEventInGroup.timestamp = currentEvent.timestamp;
-			} else {
-				currentCategoryAndTimeGroup.items.push(currentEvent);
-			}
+		if (startsNewGroup) {
+			categoryAndTimeGroups.push(currentCategoryAndTimeGroup);
+			currentCategoryAndTimeGroup = {
+				timestamp: currentEvent.timestamp,
+				type: currentEvent.type,
+				items: [currentEvent]
+			};
 			continue;
 		}
 
-		// …or start a new group
-		categoryAndTimeGroups.push(currentCategoryAndTimeGroup);
+		if (
+			currentEvent.titleParent === previousEventInGroup.titleParent &&
+			currentEvent.title === previousEventInGroup.title
+		) {
+			previousEventInGroup.repeatCount =
+				(previousEventInGroup.repeatCount ?? 1) + 1;
+			previousEventInGroup.timestamp = currentEvent.timestamp;
+			continue;
+		}
 
-		currentCategoryAndTimeGroup = {
-			timestamp: currentEvent.timestamp,
-			type: currentEvent.type,
-			items: [currentEvent]
-		};
+		currentCategoryAndTimeGroup.items.push(currentEvent);
 	}
 
-	if (currentCategoryAndTimeGroup.items.length > 0) {
-		categoryAndTimeGroups.push(currentCategoryAndTimeGroup);
-	}
+	categoryAndTimeGroups.push(currentCategoryAndTimeGroup);
 
 	return categoryAndTimeGroups;
 }
@@ -127,7 +122,7 @@ function groupEventsByCategoryAndTime(meEvents) {
  */
 const buildEvent = (item, numberOfSiblings = 0, depth = 1) => {
 	const titleHtml = (item.title ?? '').replaceAll(/\n/g, '<br>');
-	const { repeatCount, title } = item;
+	const { items, repeatCount, title } = item;
 	const shouldShowListItemSeparator =
 		(depth === 2 && title) || (depth === 3 && numberOfSiblings !== 1);
 
@@ -137,23 +132,9 @@ const buildEvent = (item, numberOfSiblings = 0, depth = 1) => {
 		eventHtml += ' — ';
 	}
 
-	eventHtml += titleHtml || '';
+	eventHtml += titleHtml;
 
-	if (item.items?.length) {
-		eventHtml +=
-			item.items.length === 1
-				? buildEvent(item.items[0], item.items.length ?? 0, depth + 1)
-				: `
-					<ol class="event-list">
-						${item.items
-							.map(
-								(subItem) =>
-									`<li>${buildEvent(subItem, item?.items?.length ?? 0, depth + 1)}</li>`
-							)
-							.join('\n')}
-					</ol>
-				`;
-	}
+	eventHtml += buildEventChildren(items, depth + 1);
 
 	const content = `
 		${eventHtml}
@@ -170,6 +151,29 @@ const buildEvent = (item, numberOfSiblings = 0, depth = 1) => {
 };
 
 /**
+ * @param {MeEvent[]} items
+ * @param {number} depth
+ */
+const buildEventChildren = (items = [], depth) => {
+	if (!items.length) {
+		return '';
+	}
+	if (items.length === 1) {
+		return buildEvent(items[0], items.length, depth);
+	}
+	return `
+					<ol class="event-list">
+						${items
+							.map(
+								(subItem) =>
+									`<li>${buildEvent(subItem, items.length, depth)}</li>`
+							)
+							.join('\n')}
+					</ol>
+				`;
+};
+
+/**
  * @param {MeEventGroup[]} groups
  */
 const determineParentTitles = (groups) => {
@@ -182,7 +186,7 @@ const determineParentTitles = (groups) => {
 					item.titleParent && item.titleParent === group.items[0].titleParent
 			)
 		) {
-			group.title = group.items[0].titleParent ?? '';
+			group.title = items[0].titleParent;
 			group.items = items;
 			return group;
 		}
@@ -202,17 +206,17 @@ const determineParentTitles = (groups) => {
 			const latestSubgroupedItem = subGroupedItems[subGroupedItems.length - 1];
 
 			if (
-				latestSubgroupedItem &&
-				(!latestSubgroupedItem.items.length ||
-					latestSubgroupedItem.title === thisItemUnsubgrouped.titleParent)
+				!latestSubgroupedItem ||
+				latestSubgroupedItem.title !== thisItemUnsubgrouped.titleParent
 			) {
-				latestSubgroupedItem.items.push(thisItemUnsubgrouped);
-			} else {
 				subGroupedItems.push({
 					title: thisItemUnsubgrouped.titleParent,
 					items: [thisItemUnsubgrouped]
 				});
+				continue;
 			}
+
+			latestSubgroupedItem.items.push(thisItemUnsubgrouped);
 		}
 
 		// @ts-expect-error
