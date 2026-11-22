@@ -30,6 +30,10 @@
       "preset": "recommended",
       "complexity": {
         "noAdjacentSpacesInRegex": "error",
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 15 }
+        },
         "noExtraBooleanCast": "error",
         "noUselessCatch": "error",
         "noUselessEscapeInRegex": "error"
@@ -59,6 +63,17 @@
         "useValidForDirection": "error",
         "useValidTypeof": "error",
         "useYield": "error"
+      },
+      "nursery": {
+        "noExcessiveNestedBlocks": {
+          "level": "error",
+          "options": { "max": 3 }
+        }
+      },
+      "style": {
+        "noUselessElse": "error",
+        "noNestedTernary": "error",
+        "useCollapsedIf": "error"
       },
       "suspicious": {
         "noAsyncPromiseExecutor": "error",
