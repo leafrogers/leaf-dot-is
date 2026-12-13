@@ -41,7 +41,7 @@ export const controller = async (req, res, next) => {
 /**
  * @param {ViewModel} settings
  */
-const view = ({ bodyAsHtml, date, navLevels, titleAsText }) => {
+export const view = ({ bodyAsHtml, date, navLevels, titleAsText }) => {
 	const body = parse(bodyAsHtml.replace(...linkifyFootnoteRefs));
 
 	const footnotesHeading = [...body.querySelectorAll('h2')].find(

@@ -89,6 +89,25 @@ DELETE FROM lis.me_events WHERE id = 1;
 SELECT pg_temp.assert((SELECT count(*) = 1 AND min(record ->> 'title') = 'Insert'
   FROM supabase_functions.calls), 'Only inserts invoke the existing webhook function');
 
+-- The schema rename must preserve the installed trigger; both setup scripts
+-- must also resolve the renamed table when an old-name view exists.
+CREATE TEMP TABLE trigger_identity AS SELECT oid FROM pg_trigger
+  WHERE tgrelid = 'lis.me_events'::regclass AND NOT tgisinternal;
+ALTER TABLE lis.me_events RENAME TO entries;
+CREATE VIEW lis.me_events AS SELECT * FROM lis.entries;
+SELECT pg_temp.assert((SELECT t.oid = o.oid FROM pg_trigger t CROSS JOIN trigger_identity o
+  WHERE t.tgrelid = 'lis.entries'::regclass AND NOT t.tgisinternal), 'Rename preserves webhook identity');
+\ir adopt-bunny-key.sql
+\ir bunny.sql
+SELECT pg_temp.assert((SELECT count(*) = 1 AND bool_and(
+  t.tgargs = o.tgargs AND t.tgtype = o.tgtype AND t.tgenabled = o.tgenabled AND t.tgfoid = o.tgfoid)
+  FROM pg_trigger t CROSS JOIN original_trigger o
+  WHERE t.tgrelid = 'lis.entries'::regclass AND NOT t.tgisinternal), 'Renamed webhook installation preserves its arguments');
+TRUNCATE supabase_functions.calls;
+INSERT INTO lis.entries VALUES (2, 'Renamed insert');
+SELECT pg_temp.assert((SELECT count(*) = 1 AND min(record ->> 'title') = 'Renamed insert'
+  FROM supabase_functions.calls), 'Renamed table still invokes the webhook once');
+
 INSERT INTO vault.decrypted_secrets VALUES ('lis_crawler_url', 'https://example.supabase.co/functions/v1/crawl-me-events');
 INSERT INTO vault.decrypted_secrets VALUES ('CRON_SECRET', 'synthetic-legacy-key');
 SAVEPOINT legacy_key;
