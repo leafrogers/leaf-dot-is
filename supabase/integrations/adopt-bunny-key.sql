@@ -7,11 +7,12 @@ DECLARE
   raw_arguments bytea;
   separator integer;
   access_key text;
+  event_table regclass := COALESCE(to_regclass('lis.entries'), to_regclass('lis.me_events'));
   stored_key text;
 BEGIN
   SELECT tgargs INTO STRICT raw_arguments
   FROM pg_trigger
-  WHERE tgrelid = 'lis.me_events'::regclass
+  WHERE tgrelid = event_table
     AND tgname = 'purge_cdn_cache_lis_me_events' AND NOT tgisinternal;
 
   -- PostgreSQL text cannot contain NUL. Split the bytea before decoding each field.
