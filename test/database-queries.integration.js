@@ -1,6 +1,10 @@
 import { Pool } from 'postgres-pool';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { fetchMeEvents, fetchMeEventTypes } from '../server/services.js';
+import {
+	fetchGrooklets,
+	fetchMeEvents,
+	fetchMeEventTypes
+} from '../server/services.js';
 
 // The runner supplies an empty disposable database with the real migrations.
 const database = process.env.LEAF_TEST_DATABASE;
@@ -28,6 +32,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+	await client.query('DELETE FROM lis.curations');
 	await client.query('DELETE FROM lis.me_events');
 });
 
@@ -99,4 +104,37 @@ it('returns only inhaling categories and sorts them alphabetically with their ro
 		{ type: 'Listening', typeShort: 'listened' },
 		{ type: 'Watching', typeShort: 'watched' }
 	]);
+});
+
+it('reads grooklets in curation order, reflects shared edits and hides unpublished writing', async () => {
+	await client.query(`INSERT INTO lis.curation_types (id, title, url_slug)
+		VALUES (1, 'Grooklets', 'grooklets'), (2, 'Poetry', 'poetry');
+		INSERT INTO lis.curations (id, type_id, url_slug, title, published_at) VALUES
+		(1, 1, 'grooklets', 'Grooklets', now()),
+		(2, 2, 'test-poem', 'Test poem', NULL),
+		(3, 1, 'future-grooklets', 'Future', now() + interval '1 day');
+		INSERT INTO lis.entries (id, type_id, timestamp, content) VALUES
+		(1, 3, now(), 'Second'), (2, 3, now() - interval '1 hour', 'First'),
+		(3, 3, now() - interval '2 hours', 'Private poem'),
+		(4, 3, now() - interval '3 hours', 'Unplaced haiku');
+		INSERT INTO lis.curation_items (curation_id, entry_id, position) VALUES
+		(1, 2, 1), (1, 1, 2), (2, 3, 1), (3, 3, 1)`);
+	expect((await fetchGrooklets()).items.map(({ body }) => body)).toEqual([
+		'First',
+		'Second'
+	]);
+	await client.query("UPDATE lis.entries SET content = 'Edited' WHERE id = 2");
+	expect((await fetchGrooklets()).items[0].body).toBe('Edited');
+	await client.query('DELETE FROM lis.entries WHERE id = 2');
+	expect((await fetchGrooklets()).items.map(({ body }) => body)).toEqual([
+		'Second'
+	]);
+	await client.query(
+		'UPDATE lis.curations SET published_at = NULL WHERE id = 1'
+	);
+	expect((await fetchGrooklets()).items).toEqual([]);
+	await client.query(
+		"UPDATE lis.curations SET published_at = now() + interval '1 second' WHERE id = 1"
+	);
+	expect((await fetchGrooklets()).items).toEqual([]);
 });

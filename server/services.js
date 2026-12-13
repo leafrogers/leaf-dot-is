@@ -2,6 +2,7 @@ import { createClient as createPrismicClient, filter } from '@prismicio/client';
 import { Pool } from 'postgres-pool';
 import config from './config.js';
 import { createCurationStore } from './curation-store.js';
+import { readGrooklets } from './grooklet-store.js';
 import { toWeeknoteViewModel } from './helpers.js';
 
 /**
@@ -110,22 +111,8 @@ export const getPublicWeeknote = async (slug) => {
 	return supabaseWeeknotes.get(slug);
 };
 
-/**
- * @returns {Promise<Grooklet[]>}
- */
-export const fetchGrooklets = async () => {
-	let grooklets = [];
-
-	try {
-		const result = await pool.query(`select * from lis.grooklets`);
-		grooklets = result.rows;
-	} catch (error) {
-		// @ts-expect-error
-		throw new Error(`Error fetching grooklets: ${error.message}`);
-	}
-
-	return grooklets;
-};
+export const fetchGrooklets = () =>
+	readGrooklets((sql, values) => pool.query(sql, values));
 
 /**
  * @param {string} [eventType]

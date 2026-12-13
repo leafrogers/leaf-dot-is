@@ -28,7 +28,9 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 			fields: [],
 			oid: 0,
 			rowCount: 1,
-			rows: [{ title: 'Grooklet title', body: 'Grooklet body' }]
+			rows: [
+				{ title: 'Grooklet title', content: 'Grooklet body', footnotes: {} }
+			]
 		});
 		getWeeknotes.mockReset().mockResolvedValue([weeknote()]);
 	});

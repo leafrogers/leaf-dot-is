@@ -3,7 +3,7 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT plan(18);
 
-SELECT tables_are('lis', ARRAY['grooklets', 'entry_types', 'entries', 'writing', 'writing_me_events_junction', 'curation_types', 'curations', 'curation_sections', 'curation_items']);
+SELECT tables_are('lis', ARRAY['entry_types', 'entries', 'curation_types', 'curations', 'curation_sections', 'curation_items']);
 SELECT ok((SELECT bool_and(relrowsecurity AND NOT relforcerowsecurity)
   FROM pg_class WHERE relnamespace = 'lis'::regnamespace AND relkind = 'r'), 'All lis tables enable RLS without forcing it');
 SELECT ok(to_regnamespace('tgw') IS NULL, 'Foreign markers do not create TGW objects');
@@ -11,7 +11,7 @@ SELECT ok(NOT has_schema_privilege('anon', 'lis', 'USAGE'), 'Anonymous clients h
 SELECT ok(NOT has_schema_privilege('authenticated', 'lis', 'USAGE'), 'Authenticated clients have no lis schema access');
 SELECT ok((SELECT bool_and(has_table_privilege('service_role', 'lis.entries', privilege))
   FROM unnest(ARRAY['INSERT', 'UPDATE', 'SELECT']) AS privilege), 'Service role retains event access');
-SELECT ok(NOT has_table_privilege('service_role', 'lis.writing', 'DELETE'), 'Writing grants do not permit service role deletion');
+SELECT ok(to_regclass('lis.writing_types') IS NULL, 'Legacy writing type view is retired');
 SELECT is((SELECT count(*)::integer FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
   WHERE c.relnamespace = 'lis'::regnamespace AND NOT t.tgisinternal AND t.tgname NOT IN ('curations_updated_at', 'entries_initial_content')), 0, 'No external webhook runs locally');
 

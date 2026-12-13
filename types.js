@@ -8,7 +8,7 @@
  * @property {String} title
  *
  * @typedef Grooklet
- * @property {string} [title]
+ * @property {string | null} title
  * @property {string} body
  *
  * @typedef Weeknote
