@@ -9,12 +9,10 @@ const commonCss = importFile('server/pages/common.css');
  * @param {ExpressResponse} res
  */
 export const controller = async (_req, res) => {
-	const grooklets = await fetchGrooklets();
+	const { items, footnotes } = await fetchGrooklets();
 	const data = {
-		items: grooklets.map(({ body, title }) => ({
-			body: body.trim().replaceAll('\n', '<br>'),
-			title
-		})),
+		items,
+		footnotes,
 		navLevels: [
 			{ text: 'Leaf.is', url: `${config.BASE_URL}/` },
 			{ text: 'Writing', url: `${config.BASE_URL}/writing` }
@@ -28,7 +26,7 @@ export const controller = async (_req, res) => {
 /**
  * @param {ViewModel} settings
  */
-const view = ({ items, navLevels, title }) => {
+const view = ({ items, footnotes, navLevels, title }) => {
 	return toHtmlDocString({
 		body: `
 			<div class="what-the-heck">
@@ -46,6 +44,7 @@ const view = ({ items, navLevels, title }) => {
 					`
 				)
 				.join('\n')}
+			${footnotes}
 		`.trim(),
 		navLevels,
 		styles: `
@@ -75,6 +74,7 @@ const view = ({ items, navLevels, title }) => {
 /**
  * @typedef PageSpecificViewModel
  * @property {Grooklet[]} items
+ * @property {string} footnotes
  *
  * @typedef {BaseUiViewModel & PageSpecificViewModel} ViewModel
  */
