@@ -1,18 +1,16 @@
 import { Feed } from 'feed';
 import { parse } from 'node-html-parser';
 import config from '../../config.js';
-import { toWeeknoteViewModel } from '../../helpers.js';
-import { fetchWeeknotes } from '../../services.js';
+import { listPublicWeeknotes } from '../../services.js';
 
 /**
  * @param {ExpressRequest} _req
  * @param {ExpressResponse} res
  */
 export const controller = async (_req, res) => {
-	const tags = config.IS_PRODUCTION ? ['live'] : ['draft', 'live'];
-	const weeknotes = await fetchWeeknotes({ tags });
+	const weeknotes = await listPublicWeeknotes();
 	const data = {
-		items: weeknotes.map(toWeeknoteViewModel),
+		items: weeknotes,
 		navLevels: [],
 		title: 'Weeknotes'
 	};

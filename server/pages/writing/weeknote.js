@@ -5,10 +5,9 @@ import {
 	importFile,
 	linkifyFootnoteRefs,
 	stripFootnoteRefs,
-	toHtmlDocString,
-	toWeeknoteViewModel
+	toHtmlDocString
 } from '../../helpers.js';
-import { fetchWeeknote } from '../../services.js';
+import { getPublicWeeknote } from '../../services.js';
 
 const commonCss = importFile('server/pages/common.css');
 
@@ -19,14 +18,14 @@ const commonCss = importFile('server/pages/common.css');
  */
 export const controller = async (req, res, next) => {
 	const { uid } = req.params;
-	const weeknote = await fetchWeeknote(uid);
+	const weeknote = await getPublicWeeknote(uid);
 
 	if (!weeknote) {
 		return next();
 	}
 
 	const data = {
-		...toWeeknoteViewModel(weeknote),
+		...weeknote,
 		navLevels: [
 			{ text: 'Leaf.is', url: `${config.BASE_URL}/` },
 			{ text: 'Writing', url: `${config.BASE_URL}/writing` },
