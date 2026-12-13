@@ -8,6 +8,6 @@
     "strict": true,
     "target": "es2024"
   },
-  "exclude": ["coverage", "public"],
+  "exclude": ["coverage", "exports", "public"],
   "include": ["**/*"]
 }
