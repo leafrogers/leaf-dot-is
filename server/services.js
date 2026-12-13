@@ -1,6 +1,8 @@
 import { createClient as createPrismicClient, filter } from '@prismicio/client';
 import { Pool } from 'postgres-pool';
 import config from './config.js';
+import { createCurationStore } from './curation-store.js';
+import { toWeeknoteViewModel } from './helpers.js';
 
 /**
  * @type {PrismicClient}
@@ -13,6 +15,10 @@ const pool = new Pool({
 	idleTimeoutMillis: 8_000,
 	poolSize: 8
 });
+
+export const supabaseWeeknotes = createCurationStore((sql, values) =>
+	pool.query(sql, values)
+);
 
 [
 	'connectionAddedToPool',
@@ -79,6 +85,29 @@ export const fetchWeeknote = async (weeknoteUid) => {
 
 		throw error;
 	}
+};
+
+/** Public readers return the same view model from either source.
+ * Prismic remains an explicit operational rollback, never an error fallback.
+ */
+export const listPublicWeeknotes = async () => {
+	if (config.WEEKNOTES_SOURCE === 'prismic') {
+		return (await fetchWeeknotes({ tags: ['live'] }))
+			.filter((note) => !note.tags.includes('draft'))
+			.map(toWeeknoteViewModel);
+	}
+	return supabaseWeeknotes.list();
+};
+
+/** @param {string} slug */
+export const getPublicWeeknote = async (slug) => {
+	if (config.WEEKNOTES_SOURCE === 'prismic') {
+		const note = await fetchWeeknote(slug);
+		return note?.tags.includes('live') && !note.tags.includes('draft')
+			? toWeeknoteViewModel(note)
+			: null;
+	}
+	return supabaseWeeknotes.get(slug);
 };
 
 /**

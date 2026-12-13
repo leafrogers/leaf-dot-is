@@ -8,6 +8,7 @@ import app from './app.js';
 import config from './config.js';
 
 const request = supertest(app);
+const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
 const originalFriendlyTitle = config.APP_FRIENDLY_NAME;
 const originalPermalinkBase = config.PERMALINK_BASE_URL;
 const originalIsProduction = config.IS_PRODUCTION;
@@ -19,6 +20,7 @@ const getWeeknotes = vi.spyOn(Client.prototype, 'getAllByType');
 
 describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 	beforeEach(() => {
+		config.WEEKNOTES_SOURCE = 'prismic';
 		config.APP_FRIENDLY_NAME = 'Test Title';
 		config.PERMALINK_BASE_URL = 'https://www.example.test';
 		query.mockReset().mockResolvedValue({
@@ -32,6 +34,7 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 	});
 
 	afterEach(() => {
+		config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 		config.APP_FRIENDLY_NAME = originalFriendlyTitle;
 		config.PERMALINK_BASE_URL = originalPermalinkBase;
 		config.IS_PRODUCTION = originalIsProduction;
@@ -116,7 +119,7 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 
 		it.each([
 			{ production: true, tags: ['live'] },
-			{ production: false, tags: ['draft', 'live'] }
+			{ production: false, tags: ['live'] }
 		])(
 			'requests the appropriate tags when production=$production',
 			async ({ production, tags }) => {

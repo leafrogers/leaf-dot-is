@@ -3,10 +3,9 @@ import config from '../../config.js';
 import {
 	importFile,
 	stripFootnoteRefs,
-	toHtmlDocString,
-	toWeeknoteViewModel
+	toHtmlDocString
 } from '../../helpers.js';
-import { fetchWeeknotes } from '../../services.js';
+import { listPublicWeeknotes } from '../../services.js';
 
 const commonCss = importFile('server/pages/common.css');
 
@@ -15,10 +14,9 @@ const commonCss = importFile('server/pages/common.css');
  * @param {ExpressResponse} res
  */
 export const controller = async (_req, res) => {
-	const tags = config.IS_PRODUCTION ? ['live'] : ['draft', 'live'];
-	const weeknotes = await fetchWeeknotes({ tags });
+	const weeknotes = await listPublicWeeknotes();
 	const data = {
-		items: weeknotes.map(toWeeknoteViewModel),
+		items: weeknotes,
 		navLevels: [
 			{ text: 'Leaf.is', url: `${config.BASE_URL}/` },
 			{ text: 'Writing', url: `${config.BASE_URL}/writing` }

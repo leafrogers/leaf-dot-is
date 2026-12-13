@@ -7,15 +7,18 @@ import app from '../../app.js';
 import config from '../../config.js';
 
 const request = supertest(app);
+const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
 const getByUID = vi.spyOn(Client.prototype, 'getByUID');
 const originalProduction = config.IS_PRODUCTION;
 
 beforeEach(() => {
+	config.WEEKNOTES_SOURCE = 'prismic';
 	getByUID.mockReset().mockResolvedValue(weeknote());
 	vi.spyOn(console, 'debug').mockReturnValue();
 });
 
 afterEach(() => {
+	config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 	config.IS_PRODUCTION = originalProduction;
 });
 

@@ -7,15 +7,18 @@ import app from '../../app.js';
 import config from '../../config.js';
 
 const request = supertest(app);
+const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
 const getAllByType = vi.spyOn(Client.prototype, 'getAllByType');
 const originalOrigin = config.PERMALINK_BASE_URL;
 
 beforeEach(() => {
+	config.WEEKNOTES_SOURCE = 'prismic';
 	config.PERMALINK_BASE_URL = 'https://www.example.test';
 	getAllByType.mockReset();
 });
 
 afterEach(() => {
+	config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 	config.PERMALINK_BASE_URL = originalOrigin;
 });
 
