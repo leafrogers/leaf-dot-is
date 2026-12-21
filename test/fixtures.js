@@ -1,20 +1,22 @@
-/** @returns {WeeknoteDbDoc} */
+/** @returns {import('../server/curation-store.js').Curation} */
 export const weeknote = () => ({
-	id: 'test-weeknote',
-	uid: 'a-quiet-week',
-	type: 'weeknotes',
-	href: 'https://test.invalid/documents/test-weeknote',
-	url: null,
-	tags: ['live'],
-	first_publication_date: '2026-01-04T12:00:00+0000',
-	last_publication_date: '2026-01-04T12:00:00+0000',
-	slugs: ['a-quiet-week'],
-	linked_documents: [],
-	lang: 'en-gb',
-	alternate_languages: [],
-	data: {
-		date: '2026-01-03T12:00:00+0000',
-		title: [{ type: 'heading1', text: 'A quiet week', spans: [] }],
-		body: [{ type: 'paragraph', text: 'A walk beside the river.', spans: [] }]
-	}
+	url_slug: 'a-quiet-week',
+	published_at: '2026-01-03T12:00:00Z',
+	title: 'A quiet week',
+	title_footnotes: {},
+	intro: 'A walk beside the river.',
+	intro_footnotes: {},
+	additional_content: null,
+	additional_content_footnotes: {},
+	sections: [],
+	entries: []
+});
+
+/** @param {object[]} rows */
+export const queryResult = (rows) => ({
+	command: 'SELECT',
+	fields: [],
+	oid: 0,
+	rowCount: rows.length,
+	rows
 });

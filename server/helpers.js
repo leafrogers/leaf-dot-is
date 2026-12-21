@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { asHTML } from '@prismicio/client';
 import bootstrapper from '../client/bootstrapper.js';
 import config from './config.js';
 
@@ -118,23 +117,6 @@ export const toHtmlDocString = async ({
 		</div>
 	</body>
 </html>`;
-};
-
-/**
- * @param {WeeknoteDbDoc} weeknoteDbModel
- * @returns {Weeknote}
- */
-export const toWeeknoteViewModel = (weeknoteDbModel) => {
-	const bodyAsHtml = asHTML(weeknoteDbModel.data.body);
-
-	return {
-		bodyAsHtml,
-		date: new Date(
-			weeknoteDbModel.data.date || weeknoteDbModel.first_publication_date
-		),
-		titleAsText: weeknoteDbModel.data.title[0]?.text || '',
-		uid: weeknoteDbModel.uid
-	};
 };
 
 /** @type {[RegExp, (_: any, arg1: string) => string]} **/

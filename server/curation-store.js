@@ -25,7 +25,7 @@ const inline = (html) => {
 	return html.slice(3, -4);
 };
 
-/** Render stored records without migration provenance or Prismic data.
+/** Render stored records without migration provenance.
  * @param {Curation} curation
  */
 export const renderCuration = (curation) => {

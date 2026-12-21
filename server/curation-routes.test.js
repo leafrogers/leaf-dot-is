@@ -1,18 +1,13 @@
-import { Client } from '@prismicio/client';
 import { Pool } from 'postgres-pool';
 import supertest from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { weeknote } from '../test/fixtures.js';
 import app from './app.js';
 import config from './config.js';
 
 const request = supertest(app);
 const originalPermalink = config.PERMALINK_BASE_URL;
-const originalSource = config.WEEKNOTES_SOURCE;
 const originalProduction = config.IS_PRODUCTION;
 const query = vi.spyOn(Pool.prototype, 'query');
-const getAllByType = vi.spyOn(Client.prototype, 'getAllByType');
-const getByUID = vi.spyOn(Client.prototype, 'getByUID');
 
 const curation = () => ({
 	url_slug: 'a-quiet-week',
@@ -31,7 +26,6 @@ const curation = () => ({
 
 beforeEach(() => {
 	config.PERMALINK_BASE_URL = 'https://www.example.test';
-	config.WEEKNOTES_SOURCE = 'supabase';
 	config.IS_PRODUCTION = true;
 	query.mockReset().mockResolvedValue({
 		command: 'SELECT',
@@ -40,19 +34,16 @@ beforeEach(() => {
 		rowCount: 1,
 		rows: [curation()]
 	});
-	getAllByType.mockReset();
-	getByUID.mockReset();
 	vi.spyOn(console, 'debug').mockReturnValue();
 	vi.spyOn(console, 'error').mockReturnValue();
 });
 
 afterEach(() => {
 	config.PERMALINK_BASE_URL = originalPermalink;
-	config.WEEKNOTES_SOURCE = originalSource;
 	config.IS_PRODUCTION = originalProduction;
 });
 
-it('reads published curations for pages, the listing and RSS without calling Prismic', async () => {
+it('reads published curations for pages, the listing and RSS', async () => {
 	const page = await request.get('/writing/weeknotes/a-quiet-week').expect(200);
 	expect(page.text).toContain('A live thought.');
 	expect(page.text).toContain('A title note');
@@ -68,16 +59,13 @@ it('reads published curations for pages, the listing and RSS without calling Pri
 			sql.includes('c.published_at <= CURRENT_TIMESTAMP')
 		)
 	).toBe(true);
-	expect(getAllByType).not.toHaveBeenCalled();
-	expect(getByUID).not.toHaveBeenCalled();
 });
 
-it('serves the writing navigation without querying either content service', async () => {
+it('serves the writing navigation without querying the database', async () => {
 	const { text } = await request.get('/writing').expect(200);
 	expect(text).toContain('<h1>Writing</h1>');
 	expect(text).toContain('/writing/weeknotes');
 	expect(query).not.toHaveBeenCalled();
-	expect(getAllByType).not.toHaveBeenCalled();
 });
 
 it('returns 404 for SQL-excluded drafts, future notes and missing slugs in every environment', async () => {
@@ -97,7 +85,7 @@ it('returns 404 for SQL-excluded drafts, future notes and missing slugs in every
 	}
 });
 
-it('returns uncached errors on every public reader instead of falling back to Prismic', async () => {
+it('returns uncached errors on every public reader', async () => {
 	query.mockRejectedValue(new Error('Private database failure'));
 	for (const path of [
 		'/writing/weeknotes',
@@ -108,18 +96,4 @@ it('returns uncached errors on every public reader instead of falling back to Pr
 		expect(text).not.toContain('Private database failure');
 		expect(headers['cache-control']).toContain('no-store');
 	}
-	expect(getAllByType).not.toHaveBeenCalled();
-	expect(getByUID).not.toHaveBeenCalled();
-});
-
-it('keeps draft-tagged documents private when explicitly rolling readers back to Prismic', async () => {
-	config.WEEKNOTES_SOURCE = 'prismic';
-	const draft = weeknote();
-	draft.tags = ['live', 'draft'];
-	getAllByType.mockResolvedValue([draft]);
-	getByUID.mockResolvedValue(draft);
-	const listing = await request.get('/writing/weeknotes').expect(200);
-	expect(listing.text).not.toContain('A quiet week');
-	await request.get('/writing/weeknotes/a-quiet-week').expect(404);
-	expect(query).not.toHaveBeenCalled();
 });
