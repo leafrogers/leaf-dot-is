@@ -17,8 +17,6 @@
  * @property {String} titleAsText
  * @property {String} uid
  *
- * @typedef {import('@prismicio/client').Client<import("./types.generated.js").AllDocumentTypes>} PrismicClient
- * @typedef {import('./types.generated.js').WeeknotesDocument} WeeknoteDbDoc
  *
  * @typedef {import('express').Request} ExpressRequest
  * @typedef {import('express').Response} ExpressResponse

@@ -1,33 +1,31 @@
-import { Client } from '@prismicio/client';
+import { JSDOM } from 'jsdom';
 import { parse } from 'node-html-parser';
+import { Pool } from 'postgres-pool';
 import supertest from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { weeknote } from '../../../test/fixtures.js';
+import { queryResult, weeknote } from '../../../test/fixtures.js';
 import app from '../../app.js';
 import config from '../../config.js';
 
 const request = supertest(app);
-const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
-const getByUID = vi.spyOn(Client.prototype, 'getByUID');
+const query = vi.spyOn(Pool.prototype, 'query');
 const originalProduction = config.IS_PRODUCTION;
 
 beforeEach(() => {
-	config.WEEKNOTES_SOURCE = 'prismic';
-	getByUID.mockReset().mockResolvedValue(weeknote());
+	query.mockReset().mockResolvedValue(queryResult([weeknote()]));
 	vi.spyOn(console, 'debug').mockReturnValue();
 });
 
 afterEach(() => {
-	config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 	config.IS_PRODUCTION = originalProduction;
 });
 
-it('renders the requested weeknote with its body, custom date, title and navigation', async () => {
+it('renders the requested weeknote with its body, publication date, title and navigation', async () => {
 	const { text } = await request
 		.get('/writing/weeknotes/a-quiet-week')
 		.expect(200);
 	const page = parse(text);
-	expect(getByUID).toHaveBeenCalledWith('weeknotes', 'a-quiet-week');
+	expect(query.mock.lastCall?.[1]).toEqual(['a-quiet-week', false]);
 	expect(page.querySelector('h1')?.textContent).toBe('A quiet week');
 	expect(page.querySelector('title')?.textContent).toBe(
 		'A quiet week — leaf.is'
@@ -42,30 +40,11 @@ it('renders the requested weeknote with its body, custom date, title and navigat
 	expect(page.querySelector('a[href="#top"]')).not.toBeNull();
 });
 
-it('uses the publication date when a weeknote has no custom date', async () => {
-	const doc = weeknote();
-	doc.data.date = null;
-	getByUID.mockResolvedValueOnce(doc);
-	const { text } = await request
-		.get('/writing/weeknotes/a-quiet-week')
-		.expect(200);
-	expect(parse(text).querySelector('.published')?.textContent).toBe(
-		'Sun 4th Jan ’26'
-	);
-});
-
-it('preserves rich text markup, escaped text and preformatted whitespace', async () => {
+it('preserves Markdown markup, escaped text and preformatted whitespace', async () => {
 	const doc = weeknote();
 	const code = 'const title = "Fish & chips";\n  return title;\n\n';
-	doc.data.body = [
-		{
-			type: 'paragraph',
-			text: 'Fish & chips <today>',
-			spans: [{ type: 'strong', start: 0, end: 4 }]
-		},
-		{ type: 'preformatted', text: code, spans: [] }
-	];
-	getByUID.mockResolvedValueOnce(doc);
+	doc.intro = `**Fish** & chips <today>\n\n\`\`\`js\n${code}\`\`\``;
+	query.mockResolvedValueOnce(queryResult([doc]));
 	const { text } = await request
 		.get('/writing/weeknotes/a-quiet-week')
 		.expect(200);
@@ -75,19 +54,23 @@ it('preserves rich text markup, escaped text and preformatted whitespace', async
 		'Fish & chips <today>'
 	);
 	expect(page.querySelector('main today')).toBeNull();
-	expect(page.querySelector('pre')?.textContent).toBe(code);
+	const document = new JSDOM(text);
+	try {
+		expect(
+			document.window.document.querySelector('pre code')?.textContent
+		).toBe(code);
+	} finally {
+		document.window.close();
+	}
 });
 
 it('connects heading and body footnote references to their notes and return links', async () => {
 	const doc = weeknote();
-	doc.data.title = [{ type: 'heading1', text: 'A quiet week[1]', spans: [] }];
-	doc.data.body = [
-		{ type: 'paragraph', text: 'A walk[2].', spans: [] },
-		{ type: 'heading2', text: 'Footnotes', spans: [] },
-		{ type: 'o-list-item', text: 'First note', spans: [] },
-		{ type: 'o-list-item', text: 'Second note', spans: [] }
-	];
-	getByUID.mockResolvedValueOnce(doc);
+	doc.title = 'A quiet week[^title]';
+	doc.title_footnotes = { title: 'First note' };
+	doc.intro = 'A walk[^walk].';
+	doc.intro_footnotes = { walk: 'Second note' };
+	query.mockResolvedValueOnce(queryResult([doc]));
 	const { text } = await request
 		.get('/writing/weeknotes/a-quiet-week')
 		.expect(200);
@@ -114,19 +97,19 @@ it('connects heading and body footnote references to their notes and return link
 	).toContain('footnotes-heading');
 });
 
-it('returns the public 404 when Prismic reports a missing document', async () => {
-	getByUID.mockRejectedValueOnce(new Error('No documents were returned'));
+it('returns the public 404 when no published curation matches', async () => {
+	query.mockResolvedValueOnce(queryResult([]));
 	const { text } = await request.get('/writing/weeknotes/missing').expect(404);
 	expect(text).toContain('Page not found.');
 });
 
-it('returns an uncached public 500 for other Prismic failures', async () => {
+it('returns an uncached public 500 for database failures', async () => {
 	config.IS_PRODUCTION = true;
-	getByUID.mockRejectedValueOnce(new Error('Private Prismic failure'));
+	query.mockRejectedValueOnce(new Error('Private database failure'));
 	const { text, headers } = await request
 		.get('/writing/weeknotes/a-quiet-week')
 		.expect(500);
 	expect(text).toContain('Something went wrong.');
-	expect(text).not.toContain('Private Prismic failure');
+	expect(text).not.toContain('Private database failure');
 	expect(headers['cache-control']).toContain('no-store');
 });

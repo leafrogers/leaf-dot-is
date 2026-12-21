@@ -47,6 +47,5 @@ printf '%s\n' "$tap_output" | awk '
   END { if (!planned || passed != planned || failed) exit 1 }
 '
 LEAF_TEST_DATABASE="$database" TZ=UTC BASE_URL='' PERMALINK_BASE_URL='' \
-  PRISMIC_ACCESS_TOKEN='' PRISMIC_REPO_NAME='test' PRISMIC_TYPES_TOKEN='' \
   PG_CONNECTION_STRING='' node node_modules/vitest/vitest.mjs run \
   --config vitest.database.config.js

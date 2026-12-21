@@ -1,14 +1,7 @@
-import { createClient as createPrismicClient, filter } from '@prismicio/client';
 import { Pool } from 'postgres-pool';
 import config from './config.js';
 import { createCurationStore } from './curation-store.js';
 import { readGrooklets } from './grooklet-store.js';
-import { toWeeknoteViewModel } from './helpers.js';
-
-/**
- * @type {PrismicClient}
- */
-let prismicClient;
 
 const pool = new Pool({
 	connectionString: config.PG_CONNECTION_STRING || '',
@@ -49,67 +42,10 @@ export const supabaseWeeknotes = createCurationStore((sql, values) =>
 	});
 });
 
-const getPrismicClient = () => {
-	if (!prismicClient) {
-		prismicClient = createPrismicClient(config.PRISMIC_REPO_NAME || '', {
-			accessToken: config.PRISMIC_ACCESS_TOKEN
-		});
-	}
-
-	return prismicClient;
-};
-
-/**
- * @param {Object} _
- * @param {string[]} _.tags
- */
-export const fetchWeeknotes = ({ tags }) => {
-	return getPrismicClient().getAllByType('weeknotes', {
-		predicates: [filter.any('document.tags', tags)],
-		orderings: { field: 'my.weeknotes.date', direction: 'desc' }
-	});
-};
-
-/**
- * @param {WeeknoteDbDoc['uid']} weeknoteUid
- */
-export const fetchWeeknote = async (weeknoteUid) => {
-	try {
-		return await getPrismicClient().getByUID('weeknotes', weeknoteUid);
-	} catch (error) {
-		if (
-			error instanceof Error &&
-			error.message === 'No documents were returned'
-		) {
-			return null;
-		}
-
-		throw error;
-	}
-};
-
-/** Public readers return the same view model from either source.
- * Prismic remains an explicit operational rollback, never an error fallback.
- */
-export const listPublicWeeknotes = async () => {
-	if (config.WEEKNOTES_SOURCE === 'prismic') {
-		return (await fetchWeeknotes({ tags: ['live'] }))
-			.filter((note) => !note.tags.includes('draft'))
-			.map(toWeeknoteViewModel);
-	}
-	return supabaseWeeknotes.list();
-};
+export const listPublicWeeknotes = () => supabaseWeeknotes.list();
 
 /** @param {string} slug */
-export const getPublicWeeknote = async (slug) => {
-	if (config.WEEKNOTES_SOURCE === 'prismic') {
-		const note = await fetchWeeknote(slug);
-		return note?.tags.includes('live') && !note.tags.includes('draft')
-			? toWeeknoteViewModel(note)
-			: null;
-	}
-	return supabaseWeeknotes.get(slug);
-};
+export const getPublicWeeknote = (slug) => supabaseWeeknotes.get(slug);
 
 export const fetchGrooklets = () =>
 	readGrooklets((sql, values) => pool.query(sql, values));

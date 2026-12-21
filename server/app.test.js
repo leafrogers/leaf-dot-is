@@ -1,14 +1,12 @@
-import { Client, filter } from '@prismicio/client';
 import { parse } from 'node-html-parser';
 import { Pool } from 'postgres-pool';
 import supertest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { weeknote } from '../test/fixtures.js';
+import { queryResult, weeknote } from '../test/fixtures.js';
 import app from './app.js';
 import config from './config.js';
 
 const request = supertest(app);
-const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
 const originalFriendlyTitle = config.APP_FRIENDLY_NAME;
 const originalPermalinkBase = config.PERMALINK_BASE_URL;
 const originalIsProduction = config.IS_PRODUCTION;
@@ -16,11 +14,9 @@ const originalIsProduction = config.IS_PRODUCTION;
 vi.spyOn(global.console, 'debug').mockReturnValue();
 vi.spyOn(global.console, 'error').mockReturnValue();
 const query = vi.spyOn(Pool.prototype, 'query');
-const getWeeknotes = vi.spyOn(Client.prototype, 'getAllByType');
 
 describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 	beforeEach(() => {
-		config.WEEKNOTES_SOURCE = 'prismic';
 		config.APP_FRIENDLY_NAME = 'Test Title';
 		config.PERMALINK_BASE_URL = 'https://www.example.test';
 		query.mockReset().mockResolvedValue({
@@ -28,15 +24,11 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 			fields: [],
 			oid: 0,
 			rowCount: 1,
-			rows: [
-				{ title: 'Grooklet title', content: 'Grooklet body', footnotes: {} }
-			]
+			rows: [weeknote()]
 		});
-		getWeeknotes.mockReset().mockResolvedValue([weeknote()]);
 	});
 
 	afterEach(() => {
-		config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 		config.APP_FRIENDLY_NAME = originalFriendlyTitle;
 		config.PERMALINK_BASE_URL = originalPermalinkBase;
 		config.IS_PRODUCTION = originalIsProduction;
@@ -66,11 +58,11 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 
 	it('shows dependency error details during development', async () => {
 		config.IS_PRODUCTION = false;
-		getWeeknotes.mockRejectedValueOnce(new Error('Synthetic Prismic failure'));
+		query.mockRejectedValueOnce(new Error('Synthetic database failure'));
 		const { text, headers } = await request
 			.get('/writing/weeknotes')
 			.expect(500);
-		expect(text).toContain('Synthetic Prismic failure');
+		expect(text).toContain('Synthetic database failure');
 		expect(headers['cache-control']).toContain('no-store');
 	});
 
@@ -99,6 +91,11 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 
 	describe('GET /writing/grooklets', () => {
 		it('serves a 200 status with expected content', async () => {
+			query.mockResolvedValueOnce(
+				queryResult([
+					{ title: 'Grooklet title', content: 'Grooklet body', footnotes: {} }
+				])
+			);
 			const { status, text } = await request.get('/writing/grooklets');
 
 			expect(text).toContain('<h1>Grooklets</h1>');
@@ -119,23 +116,8 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 			expect(text).toContain('3rd Jan');
 		});
 
-		it.each([
-			{ production: true, tags: ['live'] },
-			{ production: false, tags: ['live'] }
-		])(
-			'requests the appropriate tags when production=$production',
-			async ({ production, tags }) => {
-				config.IS_PRODUCTION = production;
-				await request.get('/writing/weeknotes').expect(200);
-				expect(getWeeknotes).toHaveBeenLastCalledWith('weeknotes', {
-					predicates: [filter.any('document.tags', tags)],
-					orderings: { field: 'my.weeknotes.date', direction: 'desc' }
-				});
-			}
-		);
-
 		it('renders an empty list when there are no weeknotes', async () => {
-			getWeeknotes.mockResolvedValueOnce([]);
+			query.mockResolvedValueOnce(queryResult([]));
 			const { text } = await request.get('/writing/weeknotes').expect(200);
 			expect(text).toContain('<h1>Weeknotes</h1>');
 			expect(
@@ -145,7 +127,7 @@ describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {
 
 		it('forwards service failures to the public error page without caching them', async () => {
 			config.IS_PRODUCTION = true;
-			getWeeknotes.mockRejectedValueOnce(new Error('Private service details'));
+			query.mockRejectedValueOnce(new Error('Private service details'));
 			const { text, headers } = await request
 				.get('/writing/weeknotes')
 				.expect(500);

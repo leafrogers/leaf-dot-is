@@ -1,41 +1,33 @@
-import { Client } from '@prismicio/client';
 import { JSDOM } from 'jsdom';
+import { Pool } from 'postgres-pool';
 import supertest from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { weeknote } from '../../../test/fixtures.js';
+import { queryResult, weeknote } from '../../../test/fixtures.js';
 import app from '../../app.js';
 import config from '../../config.js';
 
 const request = supertest(app);
-const originalWeeknotesSource = config.WEEKNOTES_SOURCE;
-const getAllByType = vi.spyOn(Client.prototype, 'getAllByType');
+const query = vi.spyOn(Pool.prototype, 'query');
 const originalOrigin = config.PERMALINK_BASE_URL;
 
 beforeEach(() => {
-	config.WEEKNOTES_SOURCE = 'prismic';
 	config.PERMALINK_BASE_URL = 'https://www.example.test';
-	getAllByType.mockReset();
+	query.mockReset();
 });
 
 afterEach(() => {
-	config.WEEKNOTES_SOURCE = originalWeeknotesSource;
 	config.PERMALINK_BASE_URL = originalOrigin;
 });
 
 it('publishes valid XML with ordered items, absolute links, dates and footnote content', async () => {
 	const latest = weeknote();
-	latest.data.body = [
-		...latest.data.body,
-		{ type: 'heading2', text: 'Footnotes', spans: [] },
-		{ type: 'o-list-item', text: 'A footnote & some detail.', spans: [] }
-	];
+	latest.intro += '[^detail]';
+	latest.intro_footnotes = { detail: 'A footnote & some detail.' };
 	const older = weeknote();
-	older.uid = 'an-older-week';
-	older.data.title = [
-		{ type: 'heading1', text: 'An older week & more', spans: [] }
-	];
-	older.data.date = '2026-01-02T12:00:00+0000';
-	getAllByType.mockResolvedValueOnce([latest, older]);
+	older.url_slug = 'an-older-week';
+	older.title = 'An older week & more';
+	older.published_at = '2026-01-02T12:00:00Z';
+	query.mockResolvedValueOnce(queryResult([latest, older]));
 	const { text, headers } = await request
 		.get('/writing/weeknotes.rss')
 		.expect(200);
@@ -48,7 +40,7 @@ it('publishes valid XML with ordered items, absolute links, dates and footnote c
 			items.map((item) => item.querySelector('title')?.textContent)
 		).toEqual([
 			'Dear Internet: A quiet week',
-			'Dear Internet: An older week & more'
+			'Dear Internet: An older week &amp; more'
 		]);
 		expect(
 			items.map((item) => item.querySelector('link')?.textContent)
@@ -72,7 +64,7 @@ it('publishes valid XML with ordered items, absolute links, dates and footnote c
 });
 
 it('returns a valid empty RSS channel when there are no posts', async () => {
-	getAllByType.mockResolvedValueOnce([]);
+	query.mockResolvedValueOnce(queryResult([]));
 	const { text } = await request.get('/writing/weeknotes.rss').expect(200);
 	const xml = new JSDOM(text, { contentType: 'application/xml' });
 	try {
