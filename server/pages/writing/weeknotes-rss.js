@@ -22,7 +22,7 @@ export const controller = async (_req, res) => {
 /**
  * @param {ViewModel} settings
  */
-export const view = ({ items, title }) => {
+const view = ({ items, title }) => {
 	const feed = new Feed({
 		author: {
 			name: 'Leaf Rogers',

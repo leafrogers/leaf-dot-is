@@ -10,7 +10,7 @@ const pool = new Pool({
 	poolSize: 8
 });
 
-export const supabaseWeeknotes = createCurationStore((sql, values) =>
+const supabaseWeeknotes = createCurationStore((sql, values) =>
 	pool.query(sql, values)
 );
 
