@@ -31,7 +31,7 @@ export const controller = async (_req, res) => {
 /**
  * @param {ViewModel} settings
  */
-export const view = ({ items, navLevels, rssUrl, title }) => {
+const view = ({ items, navLevels, rssUrl, title }) => {
 	return toHtmlDocString({
 		body: `
 			<ol class="subnav-list" reversed>
