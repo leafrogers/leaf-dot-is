@@ -1,6 +1,20 @@
 import { expect, it } from 'vitest';
 import { renderFootnotedPieces } from './curation-footnotes.js';
 
+it('renders compact links with safe relations and optional stored targets', () => {
+	const source = '[Targeted](https://example.com) and [ordinary](/writing).';
+	const result = renderFootnotedPieces([source], {
+		compact: true,
+		targets: new Map([['https://example.com', '_blank']])
+	});
+	expect(result.contents).toEqual([
+		'<a href="https://example.com" target="_blank" rel="noopener noreferrer">Targeted</a> and <a href="/writing" rel="noopener noreferrer">ordinary</a>.'
+	]);
+	expect(renderFootnotedPieces([source], { compact: true }).contents).toEqual([
+		'<a href="https://example.com" rel="noopener noreferrer">Targeted</a> and <a href="/writing" rel="noopener noreferrer">ordinary</a>.'
+	]);
+});
+
 it('numbers multiple and repeated footnotes across independently owned title, intro and thoughts', () => {
 	const result = renderFootnotedPieces([
 		'Title[^aside]\n\n[^aside]: Title note.',
