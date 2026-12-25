@@ -1,4 +1,4 @@
-import { attributeName, popoverClassName } from './index.js';
+import { attributeName, popoverClassName } from './constants.js';
 
 const formatStyle = 'short';
 
