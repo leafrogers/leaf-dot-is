@@ -10,12 +10,7 @@ export default defineConfig({
 		sequence: { hooks: 'list' },
 		coverage: {
 			provider: 'v8',
-			include: [
-				'server/**/*.js',
-				'client/**/*.js',
-				'shared/**/*.js',
-				'scripts/wait-for-circleci.js'
-			],
+			include: ['server/**/*.js', 'client/**/*.js', 'shared/**/*.js'],
 			exclude: ['**/*.test.js'],
 			reporter: ['text', 'json', 'html', 'lcov']
 		}
