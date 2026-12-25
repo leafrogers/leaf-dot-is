@@ -100,10 +100,14 @@ workflows:
     jobs:
       - test
       - database-test
-      # Temporarily deploy every branch to verify deployment without a PR.
       - deploy:
           requires:
             - test
             - database-test
+          filters:
+            branches:
+              only: main
+            tags:
+              ignore: /.*/
           context: fly-production
           serial-group: << pipeline.project.slug >>/fly-production
