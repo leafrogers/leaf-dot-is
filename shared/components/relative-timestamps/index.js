@@ -1,11 +1,9 @@
 import { politeSetInterval } from '../../../client/helpers.js';
+import { popoverClassName } from './constants.js';
 import { setUpTimestampPopover } from './dom-setup.js';
 import { getRelativeTime } from './get-relative-time.js';
 
 const oneMinute = 60000;
-
-export const popoverClassName = 'fake-popover';
-export const attributeName = 'aria-expanded';
 
 /**
  * @param {Element} timestampEl
