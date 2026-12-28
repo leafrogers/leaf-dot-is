@@ -3,6 +3,7 @@ import supertest from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import app from './app.js';
 import config from './config.js';
+import { logger } from './logger.js';
 
 const request = supertest(app);
 const originalPermalink = config.PERMALINK_BASE_URL;
@@ -34,8 +35,8 @@ beforeEach(() => {
 		rowCount: 1,
 		rows: [curation()]
 	});
-	vi.spyOn(console, 'debug').mockReturnValue();
-	vi.spyOn(console, 'error').mockReturnValue();
+	vi.spyOn(logger, 'debug').mockReturnValue();
+	vi.spyOn(logger, 'error').mockReturnValue();
 });
 
 afterEach(() => {

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import bootstrapper from '../client/bootstrapper.js';
 import config from './config.js';
 
-export const logger = console;
+export { logger } from './logger.js';
 
 /**
  * @param {Function} callback

@@ -20,7 +20,7 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:test:integrations": "bash scripts/test-db-integrations.sh",
-    "vitest": "TZ=UTC BASE_URL='' PERMALINK_BASE_URL='' PG_CONNECTION_STRING='' vitest"
+    "vitest": "TZ=UTC BASE_URL='' LOG_LEVEL=silent PERMALINK_BASE_URL='' PG_CONNECTION_STRING='' vitest"
   },
   "type": "module",
   "repository": {
@@ -38,6 +38,7 @@
     "markdown-it-footnote": "^4.0.0",
     "node-html-parser": "^9.0.7",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
     "postgres-pool": "^12.0.2",
     "serve-favicon": "^2.5.1"
   },

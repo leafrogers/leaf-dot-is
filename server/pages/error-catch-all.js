@@ -10,10 +10,11 @@ const commonCss = importFile('server/pages/common.css');
  * @param {NextFunction} next
  */
 export const controller = async (error, req, res, next) => {
-	const requestId = req.get('X-Request-ID');
 	const acceptsHtml = Boolean(req.accepts('html'));
 
 	if (res.headersSent) {
+		logRequestError(error, req, 500);
+
 		return next(error);
 	}
 
@@ -23,26 +24,40 @@ export const controller = async (error, req, res, next) => {
 			status: error.status
 		});
 
-		logger.debug({
-			event: 'PROCESSING_ERROR',
-			acceptsHtml,
-			error,
-			requestId
-		});
-
 		if (acceptsHtml) {
 			const html = await view(data);
 
-			return res.status(data.status).send(html);
+			res.status(data.status).send(html);
+		} else {
+			res.status(data.status).json({
+				message: data.message,
+				status: data.status
+			});
 		}
 
-		res.status(data.status).json({
-			message: data.message,
-			status: data.status
-		});
+		logRequestError(error, req, data.status);
 	} catch (err) {
+		logRequestError(err, req, 500);
 		next(err);
 	}
+};
+
+/**
+ * @param {unknown} error
+ * @param {ExpressRequest} req
+ * @param {number} status
+ */
+const logRequestError = (error, req, status) => {
+	const level = status >= 500 ? 'error' : 'debug';
+
+	logger[level]({
+		event: 'PROCESSING_ERROR',
+		error,
+		method: req.method,
+		pathname: req.path,
+		requestId: req.get('X-Request-ID'),
+		status
+	});
 };
 
 /**
