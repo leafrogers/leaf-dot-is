@@ -32,6 +32,7 @@ export const controller = async (error, req, res, next) => {
 
 		if (acceptsHtml) {
 			const html = await view(data);
+
 			return res.status(data.status).send(html);
 		}
 

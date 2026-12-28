@@ -17,6 +17,7 @@ beforeEach(() => {
 describe('Inhaling database queries', () => {
 	it('restricts the unfiltered feed to the recent past, newest first, with a 200 event cap', async () => {
 		await expect(fetchMeEvents()).resolves.toEqual([]);
+
 		expect(query).toHaveBeenCalledWith(
 			expect.stringMatching(/timestamp <= current_timestamp/),
 			[]
@@ -34,6 +35,7 @@ describe('Inhaling database queries', () => {
 		'passes category %s as a parameter rather than SQL',
 		async (category) => {
 			await expect(fetchMeEvents(category)).resolves.toEqual([]);
+
 			expect(query).toHaveBeenCalledWith(
 				expect.stringContaining('where type_short = $1'),
 				[category]
@@ -49,6 +51,7 @@ describe('Inhaling database queries', () => {
 
 	it('requests only inhaling categories and sorts them alphabetically', async () => {
 		await expect(fetchMeEventTypes()).resolves.toEqual([]);
+
 		expect(query).toHaveBeenCalledWith(
 			expect.stringMatching(
 				/from lis.me_event_types\s+where verb = 'inhaling'\s+order by type asc/
