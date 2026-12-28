@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { queryResult, weeknote } from '../../../test/fixtures.js';
 import app from '../../app.js';
 import config from '../../config.js';
+import { logger } from '../../logger.js';
 
 const request = supertest(app);
 const query = vi.spyOn(Pool.prototype, 'query');
@@ -13,7 +14,8 @@ const originalProduction = config.IS_PRODUCTION;
 
 beforeEach(() => {
 	query.mockReset().mockResolvedValue(queryResult([weeknote()]));
-	vi.spyOn(console, 'debug').mockReturnValue();
+	vi.spyOn(logger, 'debug').mockReturnValue();
+	vi.spyOn(logger, 'error').mockReturnValue();
 });
 
 afterEach(() => {

@@ -1,6 +1,7 @@
 import { Pool } from 'postgres-pool';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMeEvents, fetchMeEventTypes } from './services.js';
+import { logger } from './logger.js';
+import { fetchMeEvents, fetchMeEventTypes, logPoolEvents } from './services.js';
 
 const query = vi.spyOn(Pool.prototype, 'query');
 
@@ -58,4 +59,61 @@ describe('Inhaling database queries', () => {
 			)
 		);
 	});
+});
+
+describe('Database logs', () => {
+	it('routes activity, recovery and background errors to the appropriate levels', async () => {
+		const debug = vi.spyOn(logger, 'debug').mockReturnValue();
+		const warn = vi.spyOn(logger, 'warn').mockReturnValue();
+		const errorLog = vi.spyOn(logger, 'error').mockReturnValue();
+		const pool = new Pool({ connectionString: '' });
+		const error = Object.assign(new Error('Connection lost'), {
+			code: 'ECONNRESET'
+		});
+
+		logPoolEvents(pool);
+		pool.emit('connectionAddedToPool', {
+			connectionId: 'test',
+			retryAttempt: 0,
+			startTime: 1n
+		});
+		pool.emit('connectionIdle');
+		pool.emit('retryConnectionOnError');
+		pool.emit('waitingForDatabaseToStart');
+		pool.emit('queryDeniedForConnectionError');
+		pool.emit('queryDeniedForReadOnlyTransaction');
+		pool.emit('error', error);
+		expect(debug).toHaveBeenCalledWith({
+			event: 'DB_POOL_ACTIVITY',
+			poolEvent: 'connectionIdle'
+		});
+		expect(debug).toHaveBeenCalledWith({
+			event: 'DB_POOL_ACTIVITY',
+			poolEvent: 'connectionAddedToPool'
+		});
+		expect(warn).toHaveBeenCalledTimes(4);
+		expect(warn).toHaveBeenCalledWith({
+			event: 'DB_RECOVERY_ATTEMPT',
+			poolEvent: 'retryConnectionOnError'
+		});
+		expect(errorLog).toHaveBeenCalledExactlyOnceWith({
+			event: 'DB_POOL_ERROR',
+			error
+		});
+
+		await pool.end();
+	});
+
+	it.each([fetchMeEvents, fetchMeEventTypes])(
+		'preserves the original query failure as a cause',
+		async (fetch) => {
+			const error = Object.assign(new Error('Connection lost'), {
+				code: 'ECONNRESET'
+			});
+
+			query.mockRejectedValueOnce(error);
+
+			await expect(fetch()).rejects.toHaveProperty('cause', error);
+		}
+	);
 });

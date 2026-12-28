@@ -4,6 +4,7 @@ import supertest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../app.js';
 import config from '../config.js';
+import { logger } from '../logger.js';
 
 /** @typedef {import('./inhaling.js').MeEvent} MeEvent */
 
@@ -51,7 +52,8 @@ const groupContents = (html) =>
 
 beforeEach(() => {
 	events = [];
-	vi.spyOn(console, 'debug').mockReturnValue();
+	vi.spyOn(logger, 'debug').mockReturnValue();
+	vi.spyOn(logger, 'error').mockReturnValue();
 	query.mockReset().mockImplementation(async (sql) => {
 		if (typeof sql === 'string' && sql.includes('from lis.me_events')) {
 			return result(events);

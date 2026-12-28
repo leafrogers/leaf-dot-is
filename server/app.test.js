@@ -5,14 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryResult, weeknote } from '../test/fixtures.js';
 import app from './app.js';
 import config from './config.js';
+import { logger } from './logger.js';
 
 const request = supertest(app);
 const originalFriendlyTitle = config.APP_FRIENDLY_NAME;
 const originalPermalinkBase = config.PERMALINK_BASE_URL;
 const originalIsProduction = config.IS_PRODUCTION;
 
-vi.spyOn(global.console, 'debug').mockReturnValue();
-vi.spyOn(global.console, 'error').mockReturnValue();
+vi.spyOn(logger, 'debug').mockReturnValue();
+vi.spyOn(logger, 'error').mockReturnValue();
 const query = vi.spyOn(Pool.prototype, 'query');
 
 describe(`The ${config.APP_FRIENDLY_NAME} app`, () => {

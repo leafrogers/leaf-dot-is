@@ -14,8 +14,10 @@ export const controller = async (req, res) => {
 	logger.debug({
 		event: 'ROUTE_NOT_FOUND',
 		acceptsHtml,
+		method: req.method,
+		pathname: req.path,
 		requestId,
-		url: req.url
+		status: 404
 	});
 
 	if (acceptsHtml) {
