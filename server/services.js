@@ -71,6 +71,7 @@ export const fetchMeEvents = async (eventType) => {
 		`,
 			eventType ? [eventType] : []
 		);
+
 		meEvents = result.rows;
 	} catch (error) {
 		// @ts-expect-error
@@ -90,6 +91,7 @@ export const fetchMeEventTypes = async () => {
 			where verb = 'inhaling'
 			order by type asc
 		`);
+
 		meEventTypes = result.rows;
 	} catch (error) {
 		throw new Error(
