@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(18);
+SELECT plan(21);
 
 SELECT tables_are('lis', ARRAY['entry_types', 'entries', 'curation_types', 'curations', 'curation_sections', 'curation_items']);
 SELECT ok((SELECT bool_and(relrowsecurity AND NOT relforcerowsecurity)
@@ -9,6 +9,12 @@ SELECT ok((SELECT bool_and(relrowsecurity AND NOT relforcerowsecurity)
 SELECT ok(to_regnamespace('tgw') IS NULL, 'Foreign markers do not create TGW objects');
 SELECT ok(NOT has_schema_privilege('anon', 'lis', 'USAGE'), 'Anonymous clients have no lis schema access');
 SELECT ok(NOT has_schema_privilege('authenticated', 'lis', 'USAGE'), 'Authenticated clients have no lis schema access');
+SELECT ok(EXISTS (
+  SELECT FROM pg_policies
+  WHERE schemaname = 'lis' AND tablename = relation
+    AND roles = '{public}' AND cmd = 'ALL' AND qual = 'false' AND with_check = 'false'
+), relation || ' explicitly denies direct reads and writes under RLS')
+FROM unnest(ARRAY['curations', 'curation_sections', 'curation_items']) AS relation;
 SELECT ok((SELECT bool_and(has_table_privilege('service_role', 'lis.entries', privilege))
   FROM unnest(ARRAY['INSERT', 'UPDATE', 'SELECT']) AS privilege), 'Service role retains event access');
 SELECT ok(to_regclass('lis.writing_types') IS NULL, 'Legacy writing type view is retired');
