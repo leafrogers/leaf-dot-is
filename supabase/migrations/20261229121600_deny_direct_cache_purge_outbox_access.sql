@@ -1,0 +1,5 @@
+-- Owner: the-greatest-words; schema: tgw. This is a shared-history marker.
+-- Source: the-greatest-words/supabase/migrations/20261229121600_deny_direct_cache_purge_outbox_access.sql.
+-- Source SHA-256: 4c3c1abb66fa349adb0a669fc4f66c3b1252cbc2bad5d10d19695aa57890d1cf.
+-- Confirmed in production history on 2026-12-29: 20261229121600.
+-- Executable SQL remains in the owning repository. Do not copy it here.
