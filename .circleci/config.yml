@@ -18,7 +18,7 @@ jobs:
   test:
     executor:
       name: node/default
-      tag: '26.13.1'
+      tag: '26.15.1'
     steps:
       - checkout
       - install-dependencies
@@ -45,7 +45,7 @@ jobs:
     steps:
       - checkout
       - node/install:
-          node-version: '26.13.1'
+          node-version: '26.15.1'
       - install-dependencies
       - run:
           name: Start local Supabase
@@ -66,7 +66,7 @@ jobs:
   deploy:
     executor:
       name: node/default
-      tag: '26.13.1'
+      tag: '26.15.1'
     environment:
       FLYCTL_VERSION: '0.5.10'
     steps:
