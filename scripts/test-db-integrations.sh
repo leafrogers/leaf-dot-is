@@ -46,6 +46,4 @@ printf '%s\n' "$tap_output" | awk '
   /^not ok|^Bail out!/ { failed = 1 }
   END { if (!planned || passed != planned || failed) exit 1 }
 '
-LEAF_TEST_DATABASE="$database" TZ=UTC BASE_URL='' PERMALINK_BASE_URL='' \
-  PG_CONNECTION_STRING='' node node_modules/vitest/vitest.mjs run \
-  --config vitest.database.config.js
+LEAF_TEST_DATABASE="$database" npm run -s vitest -- run --config vitest.database.config.js
